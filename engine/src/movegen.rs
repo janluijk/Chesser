@@ -1,0 +1,477 @@
+use crate::types::{Color, Move, Board};
+
+pub fn generate_knight_moves(board: &Board, index: usize) -> Vec<Move> {
+    generate_moves_from_offsets(board, index, &KNIGHT_OFFSETS)
+}
+
+pub fn generate_king_moves(board: &Board, index: usize) -> Vec<Move> {
+    generate_moves_from_offsets(board, index, &KING_OFFSETS)
+}
+
+pub fn generate_rook_moves(board: &Board, index: usize) -> Vec<Move> {
+    generate_moves_from_rays(board, index, &ROOK_DIRECTIONS)
+}
+pub fn generate_bishop_moves(board: &Board, index: usize) -> Vec<Move> {
+    generate_moves_from_rays(board, index, &BISHOP_DIRECTIONS)
+}
+pub fn generate_queen_moves(board: &Board, index: usize) -> Vec<Move> {
+    generate_moves_from_rays(board, index, &QUEEN_DIRECTIONS)
+}
+
+pub fn generate_pawn_moves(board: &Board, index: usize) -> Vec<Move> {
+    let Some(friendly_color) = get_piece_color(board, index) else {
+        return Vec::new();
+    };
+
+    let mut moves = Vec::new();
+    moves.extend(pawn_pushes(board, index, friendly_color));
+    moves.extend(pawn_captures(board, index, friendly_color));
+    moves
+}
+
+const KNIGHT_OFFSETS: [(i8, i8); 8] = [
+    (-1, -2), (1, -2), (-1, 2), (1, 2),
+    (-2, -1), (2, -1), (-2, 1), (2, 1),
+];
+
+const KING_OFFSETS: [(i8, i8); 8] = [
+    (-1, -1), (-1, 0), (-1, 1),
+    (0, -1),           (0, 1),
+    (1, -1),  (1, 0),  (1, 1),
+];
+
+const ROOK_DIRECTIONS: [(i8, i8); 4] = [
+    (-1, 0), (1, 0), (0, 1),  (0, -1)
+];
+
+const BISHOP_DIRECTIONS: [(i8, i8); 4] = [
+    (-1, -1), (1, 1), (-1, 1),  (1, -1)
+];
+
+const QUEEN_DIRECTIONS: [(i8, i8); 8] = [
+    (-1, 0), (1, 0), (0, 1),  (0, -1),
+    (-1, -1), (1, 1), (-1, 1),  (1, -1)
+];
+
+fn generate_moves_from_offsets(board: &Board, index: usize, offsets: &[(i8, i8)]) -> Vec<Move> {
+    let Some(friendly_color) = get_piece_color(board, index) else {
+        return Vec::new();
+    };
+
+    offsets
+        .iter()
+        .filter_map(|&offset| target_square(index, offset))
+        .filter(|&target| !is_friendly(board, target, friendly_color))
+        .map(|target| Move { from: index, to: target })
+        .collect()
+}
+
+fn generate_moves_from_rays(board: &Board, index: usize, directions: &[(i8, i8)]) -> Vec<Move> {
+    let Some(friendly_color) = get_piece_color(board, index) else {
+        return Vec::new();
+    };
+
+    directions
+        .iter()
+        .flat_map(|&direction| walk_ray(board, index, direction, friendly_color))
+        .collect()
+}
+
+fn target_square(index: usize, (dr, df): (i8, i8)) -> Option<usize> {
+    let rank = (index / 8) as i8 + dr;
+    let file = (index % 8) as i8 + df;
+
+    if (0..8).contains(&rank) && (0..8).contains(&file) {
+        Some((rank * 8 + file) as usize)
+    } else {
+        None
+    }
+}
+
+fn get_piece_color(board: &Board, index: usize) -> Option<Color> {
+    board[index].map(|(color, _)| color)
+}
+
+fn walk_ray(board: &Board, from: usize, direction: (i8, i8), friendly_color: Color) -> Vec<Move> {
+    let mut moves = Vec::new();
+    let mut current = from;
+
+    loop {
+        let Some(target) = target_square(current, direction) else {
+            break; // off the board
+        };
+
+        if is_friendly(board, target, friendly_color) {
+            break; // blocked by own piece
+        }
+
+        moves.push(Move { from, to: target });
+
+        if board[target].is_some() {
+            break; // captured enemy piece, can't go further
+        }
+
+        current = target;
+    }
+
+    moves
+}
+
+fn pawn_direction(color: Color) -> i8 {
+    if color == Color::White { 1 } else { -1 }
+}
+
+fn pawn_start_rank(color: Color) -> i8 {
+    if color == Color::White { 1 } else { 6 }
+}
+
+fn pawn_pushes(board: &Board, from: usize, color: Color) -> Vec<Move> {
+    let mut moves = Vec::new();
+    let direction = pawn_direction(color);
+
+    let Some(single) = target_square(from, (direction, 0)) else {
+        return moves;
+    };
+    if board[single].is_some() {
+        return moves;
+    }
+    moves.push(Move { from, to: single });
+
+    let rank = (from / 8) as i8;
+    if rank == pawn_start_rank(color) {
+        if let Some(double) = target_square(from, (direction * 2, 0)) {
+            if board[double].is_none() {
+                moves.push(Move { from, to: double });
+            }
+        }
+    }
+
+    moves
+}
+
+fn pawn_captures(board: &Board, from: usize, color: Color) -> Vec<Move> {
+    let direction = pawn_direction(color);
+
+    [-1, 1]
+        .iter()
+        .filter_map(|&df| target_square(from, (direction, df)))
+        .filter(|&target| is_enemy(board, target, color))
+        .map(|target| Move { from, to: target })
+        .collect()
+}
+
+fn is_friendly(board: &Board, index: usize, color: Color) -> bool {
+    match board[index] {
+        Some((c, _)) => c == color,
+        None => false,
+    }
+}
+
+fn is_enemy(board: &Board, index: usize, color: Color) -> bool {
+    match board[index] {
+        Some((c, _)) => c != color,
+        None => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::fen::parse_fen_to_board;
+
+    fn move_targets(moves: &[Move]) -> Vec<usize> {
+        let mut targets: Vec<usize> = moves.iter().map(|m| m.to).collect();
+        targets.sort();
+        targets
+    }
+
+    #[test]
+    fn test_knight_center_has_8_moves() {
+        let board = parse_fen_to_board("8/8/8/8/4N3/8/8/8");
+        let moves = generate_knight_moves(&board, 28);
+        assert_eq!(moves.len(), 8);
+    }
+
+    #[test]
+    fn test_knight_corner_has_2_moves() {
+        let board = parse_fen_to_board("8/8/8/8/8/8/8/N7");
+        let moves = generate_knight_moves(&board, 0);
+        assert_eq!(moves.len(), 2);
+        let targets = move_targets(&moves);
+        assert_eq!(targets, vec![10, 17]);
+    }
+
+    #[test]
+    fn test_knight_blocked_by_friendly_piece() {
+        let board = parse_fen_to_board("8/8/8/8/8/1P6/8/N7");
+        let moves = generate_knight_moves(&board, 0);
+        assert_eq!(moves.len(), 1);
+        assert_eq!(moves[0].to, 10);
+    }
+
+    #[test]
+    fn test_knight_can_capture_enemy() {
+        let board = parse_fen_to_board("8/8/8/8/8/1p6/8/N7");
+        let moves = generate_knight_moves(&board, 0);
+        assert_eq!(moves.len(), 2);
+    }
+
+    #[test]
+    fn test_knight_all_moves_have_correct_from() {
+        let board = parse_fen_to_board("8/8/8/8/4N3/8/8/8");
+        let moves = generate_knight_moves(&board, 28);
+        for m in &moves {
+            assert_eq!(m.from, 28);
+        }
+    }
+
+    #[test]
+    fn test_king_center_has_8_moves() {
+        let board = parse_fen_to_board("8/8/8/8/4K3/8/8/8");
+        let moves = generate_king_moves(&board, 28);
+        assert_eq!(moves.len(), 8);
+    }
+
+    #[test]
+    fn test_king_corner_has_3_moves() {
+        let board = parse_fen_to_board("8/8/8/8/8/8/8/K7");
+        let moves = generate_king_moves(&board, 0);
+        assert_eq!(moves.len(), 3);
+    }
+
+    #[test]
+    fn test_king_blocked_by_friendly() {
+        // king on a1, friendly pawns on a2 and b2
+        let board = parse_fen_to_board("8/8/8/8/8/8/PP6/K7");
+        let moves = generate_king_moves(&board, 0);
+        // only b1 is free
+        assert_eq!(moves.len(), 1);
+        assert_eq!(moves[0].to, 1);
+    }
+
+    #[test]
+    fn test_rook_open_board_has_14_moves() {
+        // rook on d4 (square 27), empty board — should reach 14 squares
+        let board = parse_fen_to_board("8/8/8/8/3R4/8/8/8");
+        let moves = generate_rook_moves(&board, 27);
+        assert_eq!(moves.len(), 14);
+    }
+
+    #[test]
+    fn test_king_can_capture_enemy() {
+        // white king on a1, black pawn on b2
+        let board = parse_fen_to_board("8/8/8/8/8/8/1p6/K7");
+        let moves = generate_king_moves(&board, 0);
+        assert_eq!(moves.len(), 3);
+    }
+
+    // --- Pawn ---
+
+    #[test]
+    fn test_white_pawn_single_push() {
+        // white pawn on e2 (square 12), should be able to push to e3 (20)
+        let board = parse_fen_to_board("8/8/8/8/8/8/4P3/8");
+        let moves = generate_pawn_moves(&board, 12);
+        assert!(moves.iter().any(|m| m.to == 20));
+    }
+
+    #[test]
+    fn test_white_pawn_double_push_from_start() {
+        // white pawn on e2 (square 12) — can double push to e4 (28)
+        let board = parse_fen_to_board("8/8/8/8/8/8/4P3/8");
+        let moves = generate_pawn_moves(&board, 12);
+        assert_eq!(moves.len(), 2);
+        let targets = move_targets(&moves);
+        assert_eq!(targets, vec![20, 28]);
+    }
+
+    #[test]
+    fn test_white_pawn_no_double_push_from_rank_3() {
+        // white pawn on e3 (square 20) — only single push
+        let board = parse_fen_to_board("8/8/8/8/8/4P3/8/8");
+        let moves = generate_pawn_moves(&board, 20);
+        assert_eq!(moves.len(), 1);
+        assert_eq!(moves[0].to, 28);
+    }
+
+    #[test]
+    fn test_white_pawn_blocked_by_piece() {
+        // white pawn on e2, friendly piece on e3 — no moves
+        let board = parse_fen_to_board("8/8/8/8/8/4N3/4P3/8");
+        let moves = generate_pawn_moves(&board, 12);
+        assert_eq!(moves.len(), 0);
+    }
+
+    #[test]
+    fn test_white_pawn_double_push_blocked_on_intermediate() {
+        // white pawn on e2, piece on e3 blocks double push too
+        let board = parse_fen_to_board("8/8/8/8/8/4p3/4P3/8");
+        let moves = generate_pawn_moves(&board, 12);
+        assert_eq!(moves.len(), 0);
+    }
+
+    #[test]
+    fn test_white_pawn_double_push_blocked_on_target() {
+        // white pawn on e2, e3 empty but piece on e4
+        let board = parse_fen_to_board("8/8/8/8/4p3/8/4P3/8");
+        let moves = generate_pawn_moves(&board, 12);
+        // single push only
+        assert_eq!(moves.len(), 1);
+        assert_eq!(moves[0].to, 20);
+    }
+
+    #[test]
+    fn test_white_pawn_captures_diagonally() {
+        // white pawn on e4 (28), black pieces on d5 (35) and f5 (37)
+        let board = parse_fen_to_board("8/8/8/3p1p2/4P3/8/8/8");
+        let moves = generate_pawn_moves(&board, 28);
+        assert_eq!(moves.len(), 3); // push + 2 captures
+    }
+
+    #[test]
+    fn test_white_pawn_no_capture_on_empty_diagonal() {
+        // white pawn on e4, no enemies on diagonals
+        let board = parse_fen_to_board("8/8/8/8/4P3/8/8/8");
+        let moves = generate_pawn_moves(&board, 28);
+        assert_eq!(moves.len(), 1); // push only
+    }
+
+    #[test]
+    fn test_white_pawn_no_capture_on_friendly_diagonal() {
+        // white pawn on e4, friendly piece on d5
+        let board = parse_fen_to_board("8/8/8/3P4/4P3/8/8/8");
+        let moves = generate_pawn_moves(&board, 28);
+        assert_eq!(moves.len(), 1); // push only
+    }
+
+    #[test]
+    fn test_black_pawn_single_push() {
+        // black pawn on e7 (square 52), pushes to e6 (44)
+        let board = parse_fen_to_board("8/4p3/8/8/8/8/8/8");
+        let moves = generate_pawn_moves(&board, 52);
+        assert!(moves.iter().any(|m| m.to == 44));
+    }
+
+    #[test]
+    fn test_black_pawn_double_push_from_start() {
+        // black pawn on e7 (square 52) — can double push to e5 (36)
+        let board = parse_fen_to_board("8/4p3/8/8/8/8/8/8");
+        let moves = generate_pawn_moves(&board, 52);
+        assert_eq!(moves.len(), 2);
+        let targets = move_targets(&moves);
+        assert_eq!(targets, vec![36, 44]);
+    }
+
+    #[test]
+    fn test_black_pawn_captures_diagonally() {
+        // black pawn on e5 (36), white pieces on d4 (27) and f4 (29)
+        let board = parse_fen_to_board("8/8/8/4p3/3P1P2/8/8/8");
+        let moves = generate_pawn_moves(&board, 36);
+        assert_eq!(moves.len(), 3); // push + 2 captures
+    }
+
+    #[test]
+    fn test_pawn_on_a_file_only_captures_right() {
+        // white pawn on a4 (24), black piece on b5 (33)
+        let board = parse_fen_to_board("8/8/8/1p6/P7/8/8/8");
+        let moves = generate_pawn_moves(&board, 24);
+        assert_eq!(moves.len(), 2); // push + 1 capture
+    }
+
+    #[test]
+    fn test_pawn_on_h_file_only_captures_left() {
+        // white pawn on h4 (31), black piece on g5 (38)
+        let board = parse_fen_to_board("8/8/8/6p1/7P/8/8/8");
+        let moves = generate_pawn_moves(&board, 31);
+        assert_eq!(moves.len(), 2); // push + 1 capture
+    }
+
+    // --- Rook ---
+
+    #[test]
+    fn test_rook_corner_has_14_moves() {
+        let board = parse_fen_to_board("8/8/8/8/8/8/8/R7");
+        let moves = generate_rook_moves(&board, 0);
+        assert_eq!(moves.len(), 14);
+    }
+
+    #[test]
+    fn test_rook_blocked_by_friendly() {
+        // rook on a1, friendly pawn on a3 — can reach a2 but not a3+
+        let board = parse_fen_to_board("8/8/8/8/8/P7/8/R7");
+        let moves = generate_rook_moves(&board, 0);
+        // a2 (8) + b1-h1 (7) = 8
+        assert_eq!(moves.len(), 8);
+    }
+
+    #[test]
+    fn test_rook_captures_enemy_then_stops() {
+        // rook on a1, black pawn on a3 — can reach a2 and capture a3
+        let board = parse_fen_to_board("8/8/8/8/8/p7/8/R7");
+        let moves = generate_rook_moves(&board, 0);
+        // a2 (8), a3 capture (16) + b1-h1 (7) = 9
+        assert_eq!(moves.len(), 9);
+    }
+
+    // --- Bishop ---
+
+    #[test]
+    fn test_bishop_center_has_13_moves() {
+        // bishop on d4 (square 27)
+        let board = parse_fen_to_board("8/8/8/8/3B4/8/8/8");
+        let moves = generate_bishop_moves(&board, 27);
+        assert_eq!(moves.len(), 13);
+    }
+
+    #[test]
+    fn test_bishop_corner_has_7_moves() {
+        let board = parse_fen_to_board("8/8/8/8/8/8/8/B7");
+        let moves = generate_bishop_moves(&board, 0);
+        assert_eq!(moves.len(), 7);
+    }
+
+    #[test]
+    fn test_bishop_blocked_by_friendly() {
+        // bishop on a1, friendly pawn on c3
+        let board = parse_fen_to_board("8/8/8/8/8/2P5/8/B7");
+        let moves = generate_bishop_moves(&board, 0);
+        // only b2 on that diagonal
+        assert_eq!(moves.len(), 1);
+    }
+
+    #[test]
+    fn test_bishop_captures_enemy_then_stops() {
+        // bishop on a1, black pawn on c3
+        let board = parse_fen_to_board("8/8/8/8/8/2p5/8/B7");
+        let moves = generate_bishop_moves(&board, 0);
+        // b2 + capture c3
+        assert_eq!(moves.len(), 2);
+    }
+
+    // --- Queen ---
+
+    #[test]
+    fn test_queen_center_has_27_moves() {
+        // queen on d4 (square 27)
+        let board = parse_fen_to_board("8/8/8/8/3Q4/8/8/8");
+        let moves = generate_queen_moves(&board, 27);
+        assert_eq!(moves.len(), 27);
+    }
+
+    #[test]
+    fn test_queen_corner_has_21_moves() {
+        let board = parse_fen_to_board("8/8/8/8/8/8/8/Q7");
+        let moves = generate_queen_moves(&board, 0);
+        assert_eq!(moves.len(), 21);
+    }
+
+    // --- All moves ---
+
+    #[test]
+    fn test_generate_moves_starting_position() {
+        // standard starting position — white has 20 moves (16 pawn + 4 knight)
+        let board = parse_fen_to_board("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR");
+        let moves = generate_moves(&board, Color::White);
+        assert_eq!(moves.len(), 20);
+    }
+}

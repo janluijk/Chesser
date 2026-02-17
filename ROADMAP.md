@@ -24,4 +24,11 @@ Progress is tracked per milestone. Sub-goals are determined dynamically by `/nex
 - [x] Generate pseudo-legal king moves (non-castling)
 - [x] Generate pseudo-legal sliding moves (rook, bishop, queen)
 - [x] Generate pseudo-legal pawn moves (single push, double push, captures)
-- [ ] Generate all pseudo-legal moves for a side (`generate_moves(board, color)`) **[CURRENT]**
+- [x] Generate all pseudo-legal moves for a side (`generate_moves(board, color)`)
+- [x] Implement `make_move` — apply a move to a board (move piece, clear origin, handle capture)
+- [x] Implement `is_square_attacked(board, square, by_color)` — check if any piece of a given color attacks a square
+- [x] Implement `generate_legal_moves` — filter pseudo-legal moves to exclude those that leave the king in check
+- [ ] ~~Implement perft~~ (deferred — focusing on complete board functionality first)
+- [x] Implement pawn promotion
+- [x] Introduce a `GameState` struct to hold board + side to move + en passant square + castling rights
+- [ ] Implement en passant (move generation + make_move) **[CURRENT]**

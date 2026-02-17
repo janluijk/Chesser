@@ -1,24 +1,49 @@
-use crate::types::{Color, Move, Board};
+use crate::types::{Piece, Color, Move, Board};
+use crate::makemove::{make_move};
 
-pub fn generate_knight_moves(board: &Board, index: usize) -> Vec<Move> {
+enum MoveScope {
+    All,       // full legal moves (pushes + captures)
+    Attacks,   // only squares the pieces attack
+}
+
+pub fn generate_legal_moves(board: &Board, color: Color) -> Vec<Move> {
+    generate_moves(board, color).into_iter().filter(|mv| {
+        let mut next_board = *board;
+        make_move(&mut next_board, mv);
+        let king_index = find_king(&next_board, color);
+        !is_square_attacked(& next_board, king_index, color.opponent())
+    }).collect()
+}
+
+pub fn generate_moves(board: &Board, color: Color) -> Vec<Move> {
+    collect_moves(board, color, MoveScope::All)
+}
+
+pub fn is_square_attacked(board: &Board, index: usize, by_color: Color) -> bool {
+    collect_moves(board, by_color, MoveScope::Attacks).iter().any(|mv| mv.to == index)
+}
+
+fn generate_knight_moves(board: &Board, index: usize) -> Vec<Move> {
     generate_moves_from_offsets(board, index, &KNIGHT_OFFSETS)
 }
 
-pub fn generate_king_moves(board: &Board, index: usize) -> Vec<Move> {
+fn generate_king_moves(board: &Board, index: usize) -> Vec<Move> {
     generate_moves_from_offsets(board, index, &KING_OFFSETS)
 }
 
-pub fn generate_rook_moves(board: &Board, index: usize) -> Vec<Move> {
+fn generate_rook_moves(board: &Board, index: usize) -> Vec<Move> {
     generate_moves_from_rays(board, index, &ROOK_DIRECTIONS)
 }
-pub fn generate_bishop_moves(board: &Board, index: usize) -> Vec<Move> {
+
+fn generate_bishop_moves(board: &Board, index: usize) -> Vec<Move> {
     generate_moves_from_rays(board, index, &BISHOP_DIRECTIONS)
 }
-pub fn generate_queen_moves(board: &Board, index: usize) -> Vec<Move> {
+
+fn generate_queen_moves(board: &Board, index: usize) -> Vec<Move> {
     generate_moves_from_rays(board, index, &QUEEN_DIRECTIONS)
 }
 
-pub fn generate_pawn_moves(board: &Board, index: usize) -> Vec<Move> {
+fn generate_pawn_moves(board: &Board, index: usize) -> Vec<Move> {
     let Some(friendly_color) = get_piece_color(board, index) else {
         return Vec::new();
     };
@@ -53,6 +78,29 @@ const QUEEN_DIRECTIONS: [(i8, i8); 8] = [
     (-1, -1), (1, 1), (-1, 1),  (1, -1)
 ];
 
+fn collect_moves(board: &Board, color: Color, scope: MoveScope) -> Vec<Move> {
+    let mut moves = Vec::new();
+
+    for index in 0..64 {
+        let Some((square_color, piece)) = board[index] else { continue };
+        if color != square_color { continue }
+
+        match piece {
+            Piece::Pawn => match scope {
+                MoveScope::All     => moves.extend(generate_pawn_moves(board, index)),
+                MoveScope::Attacks => moves.extend(pawn_attack_moves(board, index, color)),
+            },
+            Piece::Knight => moves.extend(generate_knight_moves(board, index)),
+            Piece::Bishop => moves.extend(generate_bishop_moves(board, index)),
+            Piece::Rook   => moves.extend(generate_rook_moves(board, index)),
+            Piece::Queen  => moves.extend(generate_queen_moves(board, index)),
+            Piece::King   => moves.extend(generate_king_moves(board, index)),
+        }
+    }
+
+    moves
+}
+
 fn generate_moves_from_offsets(board: &Board, index: usize, offsets: &[(i8, i8)]) -> Vec<Move> {
     let Some(friendly_color) = get_piece_color(board, index) else {
         return Vec::new();
@@ -62,7 +110,7 @@ fn generate_moves_from_offsets(board: &Board, index: usize, offsets: &[(i8, i8)]
         .iter()
         .filter_map(|&offset| target_square(index, offset))
         .filter(|&target| !is_friendly(board, target, friendly_color))
-        .map(|target| Move { from: index, to: target })
+        .map(|target| Move { from: index, to: target, promotion: None})
         .collect()
 }
 
@@ -105,7 +153,7 @@ fn walk_ray(board: &Board, from: usize, direction: (i8, i8), friendly_color: Col
             break; // blocked by own piece
         }
 
-        moves.push(Move { from, to: target });
+        moves.push(Move { from, to: target, promotion: None});
 
         if board[target].is_some() {
             break; // captured enemy piece, can't go further
@@ -125,6 +173,15 @@ fn pawn_start_rank(color: Color) -> i8 {
     if color == Color::White { 1 } else { 6 }
 }
 
+fn pawn_attack_moves(_board: &Board, from: usize, color: Color) -> Vec<Move> {
+    let direction = pawn_direction(color);
+    [-1, 1]
+        .iter()
+        .filter_map(|&df| target_square(from, (direction, df)))
+        .map(|to| Move { from, to, promotion: None})
+        .collect()
+}
+
 fn pawn_pushes(board: &Board, from: usize, color: Color) -> Vec<Move> {
     let mut moves = Vec::new();
     let direction = pawn_direction(color);
@@ -132,18 +189,28 @@ fn pawn_pushes(board: &Board, from: usize, color: Color) -> Vec<Move> {
     let Some(single) = target_square(from, (direction, 0)) else {
         return moves;
     };
+
     if board[single].is_some() {
         return moves;
     }
-    moves.push(Move { from, to: single });
+
 
     let rank = (from / 8) as i8;
     if rank == pawn_start_rank(color) {
         if let Some(double) = target_square(from, (direction * 2, 0)) {
             if board[double].is_none() {
-                moves.push(Move { from, to: double });
+                moves.push(Move { from, to: double, promotion: None });
             }
         }
+    }
+
+    if is_promotion_rank(single, color) {
+        moves.push(Move { from, to: single, promotion: Some(Piece::Rook)});
+        moves.push(Move { from, to: single, promotion: Some(Piece::Knight)});
+        moves.push(Move { from, to: single, promotion: Some(Piece::Bishop)});
+        moves.push(Move { from, to: single, promotion: Some(Piece::Queen)});
+    } else {
+        moves.push(Move { from, to: single, promotion: None});
     }
 
     moves
@@ -156,8 +223,25 @@ fn pawn_captures(board: &Board, from: usize, color: Color) -> Vec<Move> {
         .iter()
         .filter_map(|&df| target_square(from, (direction, df)))
         .filter(|&target| is_enemy(board, target, color))
-        .map(|target| Move { from, to: target })
+        .flat_map(|target| {
+            if is_promotion_rank(target, color) {
+                vec![
+                    Move { from, to: target, promotion: Some(Piece::Rook)},
+                    Move { from, to: target, promotion: Some(Piece::Knight)},
+                    Move { from, to: target, promotion: Some(Piece::Bishop)},
+                    Move { from, to: target, promotion: Some(Piece::Queen)}
+                ]
+            } else {
+                vec![ Move { from, to: target, promotion: None}]
+            }
+        })
         .collect()
+}
+
+fn find_king(board: &Board, color: Color) -> usize {
+    (0..64)
+        .find(|&i| board[i] == Some((color, Piece::King)))
+        .expect("king must be on the board")
 }
 
 fn is_friendly(board: &Board, index: usize, color: Color) -> bool {
@@ -172,6 +256,11 @@ fn is_enemy(board: &Board, index: usize, color: Color) -> bool {
         Some((c, _)) => c != color,
         None => false,
     }
+}
+
+fn is_promotion_rank(to: usize, color: Color) -> bool {
+    let rank = to / 8;
+    (color == Color::White && rank == 7) || (color == Color::Black && rank == 0)
 }
 
 #[cfg(test)]
@@ -474,4 +563,88 @@ mod tests {
         let moves = generate_moves(&board, Color::White);
         assert_eq!(moves.len(), 20);
     }
+
+    // --- Square attacks ---
+
+    #[test]
+    fn test_square_attacked_by_knight() {
+        // white knight on e4 (28) attacks d6 (43)
+        let board = parse_fen_to_board("8/8/8/8/4N3/8/8/8");
+        assert!(is_square_attacked(&board, 43, Color::White));
+        assert!(!is_square_attacked(&board, 44, Color::White));
+    }
+
+    #[test]
+    fn test_square_attacked_by_rook() {
+        // white rook on a1 (0) attacks a8 (56) but not b2 (9)
+        let board = parse_fen_to_board("8/8/8/8/8/8/8/R7");
+        assert!(is_square_attacked(&board, 56, Color::White));
+        assert!(!is_square_attacked(&board, 9, Color::White));
+    }
+
+    #[test]
+    fn test_square_not_attacked_by_wrong_color() {
+        // white knight on e4 — black does NOT attack d6
+        let board = parse_fen_to_board("8/8/8/8/4N3/8/8/8");
+        assert!(!is_square_attacked(&board, 43, Color::Black));
+    }
+
+    #[test]
+    fn test_pawn_attacks_diagonal_not_forward() {
+        // white pawn on e4 (28) attacks d5 (35) and f5 (37), but NOT e5 (36)
+        let board = parse_fen_to_board("8/8/8/8/4P3/8/8/8");
+        assert!(is_square_attacked(&board, 35, Color::White));
+        assert!(is_square_attacked(&board, 37, Color::White));
+        assert!(!is_square_attacked(&board, 36, Color::White));
+    }
+
+    // --- Legal moves ---
+
+    #[test]
+    fn test_legal_moves_filters_pinned_piece() {
+        // white king on e1 (4), white rook on d1 (3), black rook on a1 (0)
+        // the white rook on d1 is pinned to the king — it can only move along the a1-e1 ray
+        let board = parse_fen_to_board("8/8/8/8/8/8/8/r2RK3");
+        let legal = generate_legal_moves(&board, Color::White);
+        // rook can move to a1 (capture), b1, c1 (3 moves along pin ray)
+        // king can move to d2, e2, f2, f1 (4 moves — not d1 which is own piece)
+        assert_eq!(legal.len(), 7);
+    }
+
+    #[test]
+    fn test_legal_moves_must_escape_check() {
+        // white king on e1 (4), black rook on e8 (60) — king is in check
+        let board = parse_fen_to_board("4r3/8/8/8/8/8/8/4K3");
+        let legal = generate_legal_moves(&board, Color::White);
+        // king must move off the e-file: d1, d2, f1, f2 (4 moves)
+        assert_eq!(legal.len(), 4);
+    }
+
+    // --- Promotion ---
+
+    #[test]
+    fn test_white_pawn_promotion_generates_four_moves() {
+        // white pawn on e7 (52), empty e8 — should generate 4 promotion moves
+        let board = parse_fen_to_board("8/4P3/8/8/8/8/8/8");
+        let moves = generate_pawn_moves(&board, 52);
+        assert_eq!(moves.len(), 4);
+        assert!(moves.iter().all(|m| m.to == 60));
+        assert!(moves.iter().any(|m| m.promotion == Some(Piece::Queen)));
+        assert!(moves.iter().any(|m| m.promotion == Some(Piece::Rook)));
+        assert!(moves.iter().any(|m| m.promotion == Some(Piece::Bishop)));
+        assert!(moves.iter().any(|m| m.promotion == Some(Piece::Knight)));
+    }
+
+    // --- En passant ---
+
+    // TODO: enable once generate_pawn_moves_ep is implemented
+    // #[test]
+    // fn test_en_passant_capture() {
+    //     // white pawn on e5 (36), black pawn on d5 (35), en passant target is d6 (43)
+    //     let board = parse_fen_to_board("8/8/8/3pP3/8/8/8/8");
+    //     let moves = generate_pawn_moves_ep(&board, 36, Some(43));
+    //     // single push to e6 (44) + en passant capture on d6 (43)
+    //     assert_eq!(moves.len(), 2);
+    //     assert!(moves.iter().any(|m| m.to == 43));
+    // }
 }

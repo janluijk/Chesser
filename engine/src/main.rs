@@ -4,6 +4,7 @@ mod display;
 mod fen;
 mod types;
 mod movegen;
+mod makemove;
 
 use types::{Color, Piece, Board};
 use display::print_board;

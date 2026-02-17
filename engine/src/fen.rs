@@ -1,4 +1,5 @@
 use crate::types::{Color, Piece, Square, Board};
+use crate::display::convert_piece_to_char;
 
 pub fn convert_char_to_square(mut letter: char) -> Square {
     if !letter.is_ascii() {
@@ -43,6 +44,38 @@ pub fn parse_fen_to_board(fen: &str) -> Board {
     }
 
     board
+}
+
+pub fn board_to_fen(board: &Board) -> String {
+    let mut fen = String::new();
+
+    for rank in (0..8).rev() {
+        let mut empty = 0;
+
+        for file in 0..8 {
+            let index = rank * 8 + file;
+            match board[index] {
+                None => empty += 1,
+                Some((color, piece)) => {
+                    if empty > 0 {
+                        fen.push(char::from_digit(empty, 10).unwrap());
+                        empty = 0;
+                    }
+                    fen.push(convert_piece_to_char(color, piece));
+                }
+            }
+        }
+
+        if empty > 0 {
+            fen.push(char::from_digit(empty, 10).unwrap());
+        }
+
+        if rank > 0 {
+            fen.push('/');
+        }
+    }
+
+    fen
 }
 
 #[cfg(test)]
@@ -93,6 +126,33 @@ mod tests {
         let board = parse_fen_to_board("8/8/8/8/8/8/8/8");
         for i in 0..64 {
             assert_eq!(board[i], None);
+        }
+    }
+
+    #[test]
+    fn test_board_to_fen_starting_position() {
+        let fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR";
+        let board = parse_fen_to_board(fen);
+        assert_eq!(board_to_fen(&board), fen);
+    }
+
+    #[test]
+    fn test_board_to_fen_empty_board() {
+        let board: Board = [None; 64];
+        assert_eq!(board_to_fen(&board), "8/8/8/8/8/8/8/8");
+    }
+
+    #[test]
+    fn test_board_to_fen_roundtrip() {
+        let positions = [
+            "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR",
+            "r1bqkbnr/pppppppp/2n5/8/4P3/8/PPPP1PPP/RNBQKBNR",
+            "8/8/8/4k3/8/8/8/4K3",
+            "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R",
+        ];
+        for fen in positions {
+            let board = parse_fen_to_board(fen);
+            assert_eq!(board_to_fen(&board), fen, "roundtrip failed for: {}", fen);
         }
     }
 }

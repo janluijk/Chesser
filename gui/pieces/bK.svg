@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">
+  <!-- Cross -->
+  <line x1="22.5" y1="2" x2="22.5" y2="10" stroke="#fff" stroke-width="2"/>
+  <line x1="18.5" y1="6" x2="26.5" y2="6" stroke="#fff" stroke-width="2"/>
+  <!-- Crown -->
+  <path d="M12 36 L12 28 C12 22 16 16 22.5 11 C29 16 33 22 33 28 L33 36 Z"
+        fill="#333" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- Band -->
+  <path d="M12 32 h21" stroke="#fff" stroke-width="1" fill="none"/>
+  <!-- Base -->
+  <path d="M9 36 h27 v3 q0 2 -2 2 h-23 q-2 0 -2 -2 Z"
+        fill="#333" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>

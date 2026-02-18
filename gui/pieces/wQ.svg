@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">
+  <!-- Crown points -->
+  <circle cx="9" cy="8" r="2.5" fill="#fff" stroke="#333" stroke-width="1.2"/>
+  <circle cx="16" cy="5" r="2.5" fill="#fff" stroke="#333" stroke-width="1.2"/>
+  <circle cx="22.5" cy="3" r="2.5" fill="#fff" stroke="#333" stroke-width="1.2"/>
+  <circle cx="29" cy="5" r="2.5" fill="#fff" stroke="#333" stroke-width="1.2"/>
+  <circle cx="36" cy="8" r="2.5" fill="#fff" stroke="#333" stroke-width="1.2"/>
+  <!-- Body -->
+  <path d="M9 10 L12 36 h21 L36 10 L29 18 L22.5 8 L16 18 Z"
+        fill="#fff" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- Band -->
+  <path d="M12 32 h21" stroke="#333" stroke-width="1" fill="none"/>
+  <!-- Base -->
+  <path d="M9 36 h27 v3 q0 2 -2 2 h-23 q-2 0 -2 -2 Z"
+        fill="#fff" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>

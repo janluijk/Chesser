@@ -31,4 +31,8 @@ Progress is tracked per milestone. Sub-goals are determined dynamically by `/nex
 - [ ] ~~Implement perft~~ (deferred — focusing on complete board functionality first)
 - [x] Implement pawn promotion
 - [x] Introduce a `GameState` struct to hold board + side to move + en passant square + castling rights
-- [ ] Implement en passant (move generation + make_move) **[CURRENT]**
+- [x] Implement en passant (move generation + make_move)
+- [x] Implement castling (move generation + make_move)
+- [x] Switch to GameState-based API (full FEN, apply_move, GameState::new)
+- [x] Implement text protocol over stdin/stdout (position, fen, legalmoves, move, status, quit)
+- [x] Connect GUI to engine via Quickshell Process (click-to-move, status display)

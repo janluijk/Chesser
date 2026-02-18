@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">
+  <!-- Head -->
+  <circle cx="22.5" cy="13" r="5" fill="#333" stroke="#fff" stroke-width="1.5"/>
+  <!-- Neck -->
+  <path d="M19 18 C19 22 15 26 14 32 L31 32 C30 26 26 22 26 18 Z"
+        fill="#333" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- Base slab -->
+  <rect x="12" y="32" width="21" height="4" rx="2" fill="#333" stroke="#fff" stroke-width="1.5"/>
+  <!-- Base -->
+  <path d="M9 36 h27 v3 q0 2 -2 2 h-23 q-2 0 -2 -2 Z"
+        fill="#333" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>

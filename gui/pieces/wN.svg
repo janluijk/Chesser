@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">
+  <!-- Head and neck -->
+  <path d="M15 36 L14 26 C14 20 16 14 22 10 L24 8 C26 6 28 7 27 10
+           L26 13 C30 11 34 14 34 18 C34 22 30 26 28 28 L30 36 Z"
+        fill="#fff" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- Ear -->
+  <path d="M22.5 10 L21 14" stroke="#333" stroke-width="1.2" fill="none"/>
+  <!-- Eye -->
+  <circle cx="26" cy="16" r="1.3" fill="#333"/>
+  <!-- Nostril -->
+  <circle cx="19" cy="15" r="0.8" fill="#333"/>
+  <!-- Mane line -->
+  <path d="M18 18 C16 22 15 26 14.5 30" stroke="#333" stroke-width="0.8" fill="none"/>
+  <!-- Base -->
+  <path d="M10 36 h25 v3 q0 2 -2 2 h-21 q-2 0 -2 -2 Z"
+        fill="#fff" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>

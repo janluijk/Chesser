@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">
+  <!-- Tip -->
+  <circle cx="22.5" cy="6" r="2" fill="#fff" stroke="#333" stroke-width="1.2"/>
+  <!-- Head -->
+  <path d="M17 20 C17 12 22.5 8 22.5 8 C22.5 8 28 12 28 20 Z"
+        fill="#fff" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- Slit -->
+  <line x1="22.5" y1="11" x2="22.5" y2="17" stroke="#333" stroke-width="1"/>
+  <!-- Body -->
+  <path d="M14 34 C14 26 17 22 22.5 20 C28 22 31 26 31 34 Z"
+        fill="#fff" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- Collar -->
+  <path d="M16 34 h13" stroke="#333" stroke-width="1" fill="none"/>
+  <!-- Base -->
+  <path d="M10 36 h25 v3 q0 2 -2 2 h-21 q-2 0 -2 -2 Z"
+        fill="#fff" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+  <rect x="12" y="34" width="21" height="3" rx="1" fill="#fff" stroke="#333" stroke-width="1.2"/>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">
+  <!-- Battlements -->
+  <path d="M11 14 v-8 h4 v4 h3 v-4 h4 v4 h1 v-4 h4 v4 h3 v-4 h4 v8 Z"
+        fill="#fff" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- Top slab -->
+  <rect x="11" y="14" width="23" height="3" fill="#fff" stroke="#333" stroke-width="1.5"/>
+  <!-- Body -->
+  <path d="M13 17 L14.5 33 h16 L32 17 Z"
+        fill="#fff" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- Body line detail -->
+  <line x1="15" y1="24" x2="30" y2="24" stroke="#333" stroke-width="0.8"/>
+  <!-- Bottom slab -->
+  <rect x="11" y="33" width="23" height="3" rx="0.5" fill="#fff" stroke="#333" stroke-width="1.5"/>
+  <!-- Base -->
+  <path d="M9 36 h27 v3 q0 2 -2 2 h-23 q-2 0 -2 -2 Z"
+        fill="#fff" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>

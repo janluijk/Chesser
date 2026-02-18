@@ -7,16 +7,38 @@ use crate::san::{parse_san, move_to_san};
 use crate::makemove::apply_move;
 
 pub fn extract_pgn_from_md(text: &str) -> Option<String> {
-    let start_marker = "```chesser\n";
+    // Try ```chess block (Chesser plugin format)
+    let start_marker = "```chess\n";
     let end_marker = "\n```";
     let start = text.find(start_marker)? + start_marker.len();
     let rest = &text[start..];
     let end = rest.find(end_marker)?;
-    Some(rest[..end].to_string())
+    let block = &rest[..end];
+
+    // Check for YAML pgn: | format
+    if let Some(pgn_start) = block.find("pgn: |") {
+        let after_key = &block[pgn_start + "pgn: |".len()..];
+        // Dedent: each line is indented by 2+ spaces
+        let lines: Vec<&str> = after_key
+            .lines()
+            .filter(|l| !l.trim().is_empty() || l.starts_with("  "))
+            .map(|l| l.strip_prefix("  ").unwrap_or(l))
+            .collect();
+        Some(lines.join("\n").trim().to_string())
+    } else {
+        // Fallback: treat entire block as PGN
+        Some(block.to_string())
+    }
 }
 
 pub fn wrap_pgn_in_md(pgn: &str) -> String {
-    format!("```chesser\n{}\n```\n", pgn.trim_end())
+    let indented: String = pgn
+        .trim_end()
+        .lines()
+        .map(|l| format!("  {}", l))
+        .collect::<Vec<_>>()
+        .join("\n");
+    format!("```chess\npgn: |\n{}\n```\n", indented)
 }
 
 pub fn comments_to_search_text(comments: &HashMap<usize, String>) -> String {
@@ -428,7 +450,7 @@ mod tests {
 
     #[test]
     fn test_extract_pgn_from_md() {
-        let md = "```chesser\n[Event \"Test\"]\n\n1. e4 e5 *\n```\n";
+        let md = "```chess\npgn: |\n  [Event \"Test\"]\n  \n  1. e4 e5 *\n```\n";
         let pgn = extract_pgn_from_md(md).unwrap();
         assert_eq!(pgn, "[Event \"Test\"]\n\n1. e4 e5 *");
     }
@@ -443,7 +465,10 @@ mod tests {
     fn test_wrap_pgn_in_md() {
         let pgn = "[Event \"Test\"]\n\n1. e4 e5 *\n";
         let md = wrap_pgn_in_md(pgn);
-        assert_eq!(md, "```chesser\n[Event \"Test\"]\n\n1. e4 e5 *\n```\n");
+        assert!(md.starts_with("```chess\npgn: |\n"));
+        assert!(md.contains("  [Event \"Test\"]"));
+        assert!(md.contains("  1. e4 e5 *"));
+        assert!(md.ends_with("\n```\n"));
     }
 
     #[test]
